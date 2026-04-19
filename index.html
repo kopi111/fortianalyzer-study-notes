@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FortiAnalyzer 7.6 — Weak Areas Study Notes</title>
+  <style>
+    :root {
+      --bg: #0a0f1c;
+      --panel: #141d35;
+      --accent: #ff4d4d;
+      --accent-2: #ffc72c;
+      --text: #e8ecf4;
+      --muted: #9aa4bf;
+      --line: #243154;
+      --code: #0f1830;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    header { background: linear-gradient(135deg, #c8102e 0%, #1a1a2e 100%); padding: 60px 24px 40px; text-align: center; border-bottom: 4px solid var(--accent-2); }
+    header h1 { margin: 0 0 8px; font-size: 42px; letter-spacing: 1px; }
+    header p { margin: 0; color: #ffd6d6; font-size: 18px; }
+    .badge { display: inline-block; background: var(--accent-2); color: #1a1a2e; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 13px; letter-spacing: 1px; margin-top: 14px; }
+    nav { background: var(--panel); padding: 14px 24px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+    nav .wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    nav input { flex: 1; min-width: 200px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; }
+    nav input::placeholder { color: var(--muted); }
+    main { max-width: 1100px; margin: 0 auto; padding: 30px 24px 80px; }
+    .section { background: var(--panel); border-radius: 12px; margin-bottom: 18px; overflow: hidden; border: 1px solid var(--line); }
+    .section summary { padding: 18px 24px; cursor: pointer; font-weight: bold; font-size: 19px; color: var(--accent-2); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .section summary::-webkit-details-marker { display: none; }
+    .section summary::after { content: '+'; font-size: 26px; color: var(--muted); transition: transform 0.2s; }
+    .section[open] summary::after { content: '−'; }
+    .section summary:hover { background: rgba(255,199,44,0.05); }
+    .section-body { padding: 4px 24px 24px; border-top: 1px solid var(--line); }
+    h3 { color: var(--accent-2); margin: 20px 0 8px; font-size: 17px; }
+    h4 { color: #ffa8a8; margin: 14px 0 6px; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+    p { margin: 8px 0; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 4px 0; }
+    .memory-hook { background: rgba(255,199,44,0.1); border-left: 4px solid var(--accent-2); padding: 10px 14px; border-radius: 4px; margin: 12px 0; font-style: italic; }
+    .memory-hook::before { content: '💡 Memory hook: '; font-weight: bold; font-style: normal; color: var(--accent-2); }
+    .warn { background: rgba(255,77,77,0.1); border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 4px; margin: 12px 0; }
+    .warn::before { content: '⚠ '; color: var(--accent); font-weight: bold; }
+    code { background: var(--code); padding: 2px 6px; border-radius: 4px; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; color: #ffe07f; }
+    pre { background: var(--code); padding: 14px; border-radius: 8px; overflow-x: auto; font-family: 'SF Mono', Consolas, monospace; font-size: 13px; border: 1px solid var(--line); }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { background: var(--bg); color: var(--accent-2); font-weight: 600; letter-spacing: 0.5px; }
+    tr:hover { background: rgba(255,199,44,0.04); }
+    .correct { color: #6bcf7d; font-weight: bold; }
+    .wrong { color: var(--accent); font-weight: bold; }
+    .cheat-sheet table { font-size: 13px; }
+    .cheat-sheet td:first-child { font-weight: bold; color: var(--accent-2); white-space: nowrap; }
+    footer { text-align: center; padding: 30px 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+    .hidden { display: none !important; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    a { color: var(--accent-2); }
+    kbd { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font-family: 'SF Mono', Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>FortiAnalyzer 7.6 — Study Notes</h1>
+  <p>Weak areas from NSE 5 Analyst practice tests II–VI</p>
+  <div class="badge">FORTINET NSE 5</div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <input type="search" id="search" placeholder="🔍 Search notes (e.g. 'macro', 'HA', 'logfiled')..." />
+    <button onclick="toggleAll(true)" style="padding:8px 14px;background:var(--accent-2);color:#1a1a2e;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">Expand All</button>
+    <button onclick="toggleAll(false)" style="padding:8px 14px;background:var(--line);color:var(--text);border:none;border-radius:6px;font-weight:bold;cursor:pointer;">Collapse All</button>
+  </div>
+</nav>
+
+<main>
+
+<details class="section" open>
+  <summary>1. Reports, Datasets, Charts, Macros</summary>
+  <div class="section-body">
+    <h3>Chart exports carry their datasets</h3>
+    <ul>
+      <li><span class="correct">Chart → dataset comes with it ✓</span> — a chart is useless without its data</li>
+      <li>Template → just the layout, no charts, no datasets</li>
+      <li>Datasets are not directly exportable as standalone items</li>
+    </ul>
+    <div class="memory-hook">Dataset = the question you ask the DB. Chart = how you draw the answer.</div>
+
+    <h3>Datasets</h3>
+    <p>A dataset is an <strong>SQL SELECT query</strong>. It retrieves data from the database — the result populates the chart.</p>
+    <p><strong>Datasets do NOT</strong> define chart types, provide report layouts, or set template content.</p>
+
+    <h3>Macros</h3>
+    <table>
+      <tr><th>✓ TRUE</th><th>✗ FALSE</th></tr>
+      <tr><td>Abbreviated dataset queries</td><td>Predefined templates that can't be customized</td></tr>
+      <tr><td>Don't need to be tied to a chart</td><td>Only work on FortiGate ADOMs</td></tr>
+      <tr><td>ADOM-specific (each ADOM has its own)</td><td>Cannot be customized</td></tr>
+    </table>
+    <div class="memory-hook">Macro = shortcut SELECT, scoped to one ADOM.</div>
+
+    <h3>Chart Builder / Export features</h3>
+    <ul>
+      <li><strong>Log View</strong> → <strong>Chart Builder</strong> builds dataset+chart from filter results</li>
+      <li><strong>FortiView</strong> → <strong>Export to Report Chart</strong> does the same thing</li>
+    </ul>
+
+    <h3>SQL SELECT queries — the true statement</h3>
+    <p><span class="correct">SELECT queries are NOT used in macros.</span></p>
+    <ul>
+      <li>SELECT cannot PURGE logs (use DELETE/TRUNCATE)</li>
+      <li>WHERE clause is optional</li>
+      <li>SELECT does not display schema (use DESCRIBE/SHOW)</li>
+    </ul>
+
+    <h3>Auto-cache for reports</h3>
+    <ul>
+      <li>Reduces report generation time for long-running reports</li>
+      <li>Automatically enabled on scheduled reports</li>
+      <li>Does NOT shrink report size or cache in memory</li>
+    </ul>
+
+    <h3>Why a report might be missing data</h3>
+    <ol>
+      <li><strong>Time frame wrong</strong> (most common)</li>
+      <li><strong>Logs overwritten by data retention policy</strong></li>
+    </ol>
+  </div>
+</details>
+
+<details class="section" open>
+  <summary>2. Event Statuses ⚠ (missed twice — memorize)</summary>
+  <div class="section-body">
+    <div class="warn">You missed this on multiple tests. Drill it until you can recite all four without looking.</div>
+    <table>
+      <tr><th>Status</th><th>Meaning</th></tr>
+      <tr><td><strong>Unhandled</strong></td><td>Risk NOT mitigated or contained — event is OPEN</td></tr>
+      <tr><td><strong>Contained</strong></td><td>Risk source ISOLATED</td></tr>
+      <tr><td><strong>Mitigated</strong></td><td>Risk BLOCKED or DROPPED ← most common correct answer</td></tr>
+      <tr><td><strong>(Blank)</strong></td><td>Other / non-security cases</td></tr>
+    </table>
+    <div class="memory-hook">U-C-M-B → Unhandled, Contained, Mitigated, Blank</div>
+    <ul>
+      <li>Question says "Mitigated"? → answer is <strong>blocked or dropped</strong></li>
+      <li>Question says "action=pass, Unhandled"? → answer is <strong>still open</strong></li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>3. Compromised Hosts — two things you always need</summary>
+  <div class="section-body">
+    <p>To see Compromised Hosts on FortiAnalyzer:</p>
+    <ol>
+      <li><strong>Enable Web Filter</strong> in FortiGate firewall policies and send logs to FAZ</li>
+      <li><strong>Subscribe FAZ to FortiGuard</strong> (keeps threat DB current)</li>
+    </ol>
+    <h4>Not needed</h4>
+    <ul>
+      <li><span class="wrong">✗</span> Device detection on FortiGate interfaces</li>
+      <li><span class="wrong">✗</span> All endpoints reachable by FAZ (FAZ talks to FortiGate, not endpoints)</li>
+    </ul>
+    <div class="memory-hook">Web filter logs + FortiGuard feed = compromised host detection.</div>
+  </div>
+</details>
+
+<details class="section">
+  <summary>4. Playbooks</summary>
+  <div class="section-body">
+    <h3>Only TWO valid components</h3>
+    <ul>
+      <li><strong>Triggers</strong> — conditions that start the workflow</li>
+      <li><strong>Actions</strong> — tasks the workflow performs</li>
+    </ul>
+    <h4>NOT playbook components</h4>
+    <ul>
+      <li><span class="wrong">✗</span> Workflow templates</li>
+      <li><span class="wrong">✗</span> Fabric connectors (separate Fabric feature)</li>
+    </ul>
+
+    <h3>"Attach Data" action with report_uuid placeholder</h3>
+    <p>When you see this in a playbook, the analyst is creating an <strong>OUTPUT variable</strong> — the playbook will populate the UUID dynamically.</p>
+    <ul>
+      <li>Not a trigger variable (triggers live in the Playbook Starter)</li>
+      <li>Not creating a report itself — just attaching one</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>5. Device Management</summary>
+  <div class="section-body">
+    <h3>Adding a FortiGate to FAZ — two valid methods</h3>
+    <ol>
+      <li><strong>Device Manager on FAZ</strong> — manually add FortiGate (IP + credentials)</li>
+      <li><strong>Configure remote logging on FortiGate</strong> — FortiGate pushes logs to FAZ</li>
+    </ol>
+    <h4>NOT valid</h4>
+    <ul>
+      <li><span class="wrong">✗</span> "Accept All Devices" — security risk</li>
+      <li><span class="wrong">✗</span> Heartbeat port + auto-discovery — not how FAZ works</li>
+    </ul>
+
+    <h3>Connection status "Unauthorized"</h3>
+    <p><strong>Device tried to register but an admin hasn't accepted it yet.</strong></p>
+    <ul>
+      <li>Not about ADOM assignment (that's later)</li>
+      <li>Not about pre-shared keys</li>
+      <li>Not about unsupported device</li>
+    </ul>
+    <p><strong>Fix:</strong> Go to Device Manager → accept the registration.</p>
+
+    <h3>Moving a FortiGate to a new ADOM → rebuild the DB</h3>
+    <p><strong>Purpose: run reports on the device's analytics logs in the new ADOM.</strong> Without the rebuild, the new ADOM can't index/report.</p>
+  </div>
+</details>
+
+<details class="section">
+  <summary>6. ADOMs</summary>
+  <div class="section-body">
+    <h3>Modes</h3>
+    <ul>
+      <li><strong>Normal</strong> = default mode</li>
+      <li><strong>Advanced</strong> = lets you assign individual VDOMs from one FortiGate to multiple ADOMs</li>
+      <li>Change mode via CLI <em>or</em> GUI (not CLI-only)</li>
+      <li>Disk quota configurable in both modes</li>
+    </ul>
+
+    <h3>Restricting an admin to specific ADOMs</h3>
+    <p><strong>Assign the ADOMs to the administrator's account.</strong></p>
+    <ul>
+      <li><span class="wrong">✗</span> Trusted hosts restrict source IP, not ADOM scope</li>
+      <li><span class="wrong">✗</span> Super_User profile grants unrestricted access</li>
+      <li><span class="wrong">✗</span> ADOM mode enables ADOMs, doesn't restrict admins</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>7. High Availability (HA)</summary>
+  <div class="section-body">
+    <h3>Two true statements</h3>
+    <ol>
+      <li>HA syncs logs + some system/config settings</li>
+      <li>All cluster members must run the same operation mode (all analyzer OR all collector, not mixed)</li>
+    </ol>
+    <h3>Firmware upgrade on HA cluster</h3>
+    <p><strong>Upgrade the SECONDARY first, then the PRIMARY.</strong> Not both at once. No "uninterruptible-upgrade" feature exists in FAZ HA.</p>
+    <h3>VRRP</h3>
+    <p>FAZ HA needs VRRP permitted on the network — some public clouds that block VRRP can't run FAZ HA.</p>
+  </div>
+</details>
+
+<details class="section">
+  <summary>8. Log Fetching</summary>
+  <div class="section-body">
+    <h3>Two true statements</h3>
+    <ol>
+      <li>Both devices must run the <strong>same firmware version</strong></li>
+      <li>Used to retrieve <strong>historical/archived logs</strong> for queries/reports</li>
+    </ol>
+    <h3>False statements</h3>
+    <ul>
+      <li><span class="wrong">✗</span> "For redundancy" — it's not a sync mechanism</li>
+      <li><span class="wrong">✗</span> "Can be both client and server at once with same peer"</li>
+    </ul>
+    <div class="memory-hook">Fetch = pull archived logs for analysis, not sync.</div>
+  </div>
+</details>
+
+<details class="section">
+  <summary>9. FortiView resolve-ip</summary>
+  <div class="section-body">
+    <pre><code>config system fortiview settings
+  set resolve-ip enable
+end</code></pre>
+    <p><strong>Resolves BOTH source AND destination IPs to hostnames in FortiView.</strong> (Not destination only.)</p>
+    <p>To avoid FAZ performance impact, the recommended fix is to <strong>resolve IPs on the FortiGate, not on FortiAnalyzer</strong>.</p>
+  </div>
+</details>
+
+<details class="section">
+  <summary>10. Log Checksum</summary>
+  <div class="section-body">
+    <pre><code>set log-checksum md5</code></pre>
+    <p><strong>Records MD5 hash of the log file</strong> for integrity verification (tamper detection).</p>
+    <ul>
+      <li>Not about encryption</li>
+      <li>Not about tagging the source</li>
+      <li>Not about authentication code (that's the variant <code>md5-auth</code>)</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>11. Daemons ⚠ (process responsibilities)</summary>
+  <div class="section-body">
+    <div class="warn">Frequently tested with very similar-looking distractors. Memorize these four.</div>
+    <table>
+      <tr><th>Daemon</th><th>Responsibility</th></tr>
+      <tr><td><code>logfiled</code></td><td>Enforces log file size + disk quota</td></tr>
+      <tr><td><code>sqlplugind</code></td><td>Enforces SQL database size</td></tr>
+      <tr><td><code>oftpd</code></td><td>Enforces archive file size</td></tr>
+      <tr><td><code>miglogd</code></td><td>Log migration</td></tr>
+    </table>
+    <div class="memory-hook">logfiled = log files & quota · sqlplugind = database · oftpd = archives · miglogd = migration</div>
+  </div>
+</details>
+
+<details class="section">
+  <summary>12. Raw vs Formatted Logs</summary>
+  <div class="section-body">
+    <ul>
+      <li><strong>Raw logs</strong> = logs exactly as they appear in the log file (less human-readable)</li>
+      <li><strong>Formatted logs</strong> = structured, organized, easier to read</li>
+      <li>Both are viewable in GUI</li>
+      <li>Both exportable to CSV</li>
+      <li>Raw logs are <strong>NOT</strong> CLI-only</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>13. Log Forwarding</summary>
+  <div class="section-body">
+    <h3>Two true statements</h3>
+    <ol>
+      <li>Client retains a <strong>local copy</strong> after forwarding</li>
+      <li>Aggregation mode works only FAZ → FAZ (typically)</li>
+    </ol>
+    <h3>False</h3>
+    <ul>
+      <li><span class="wrong">✗</span> Forwarded logs can be filtered (they can)</li>
+      <li><span class="wrong">✗</span> Logs are real-time only — aggregation mode batches them</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>14. IPsec between FAZ and FortiGate</summary>
+  <div class="section-body">
+    <h3>Two true statements</h3>
+    <ol>
+      <li>Need <strong>tunnel ID + pre-shared key</strong> at both ends</li>
+      <li><strong>IPsec on FAZ is CLI-only</strong> — no GUI toggle</li>
+    </ol>
+    <h3>False</h3>
+    <ul>
+      <li>Must configure BOTH ends, not just FAZ</li>
+      <li>IPsec and SSL can coexist</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>15. Restricting Admin by Location</summary>
+  <div class="section-body">
+    <p><strong>Configure trusted hosts for that administrator.</strong></p>
+    <p>Trusted hosts = list of allowed source IPs/hostnames for login.</p>
+    <h4>NOT</h4>
+    <ul>
+      <li><span class="wrong">✗</span> Geo-location on interface (not granular enough)</li>
+      <li><span class="wrong">✗</span> 2FA (adds factor, doesn't restrict location)</li>
+      <li><span class="wrong">✗</span> ADOM per location (wrong tool)</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>16. Filters — web login syntax</summary>
+  <div class="section-body">
+    <p>Template for matching "logins to the web interface from Laptop1, not by admin user":</p>
+    <pre><code>operation-login & performed_on=="GUI(&lt;LAPTOP-IP&gt;)" & user!=admin</code></pre>
+    <h4>Key notes</h4>
+    <ul>
+      <li>Use <code>performed_on=="GUI(IP)"</code> — NOT <code>srcip==</code>, NOT <code>dstip==</code></li>
+      <li>The IP in <code>performed_on</code> is the <strong>source (laptop) IP</strong></li>
+      <li><code>user!=admin</code> negates match (everyone EXCEPT admin)</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>17. System Backup Contents</summary>
+  <div class="section-body">
+    <table>
+      <tr><th>Contains ✓</th><th>Does NOT contain ✗</th></tr>
+      <tr><td>Device list</td><td>Generated reports</td></tr>
+      <tr><td>System information (config)</td><td>Authorized device logs</td></tr>
+    </table>
+    <div class="memory-hook">Backup = config only. Reports and logs are separate.</div>
+  </div>
+</details>
+
+<details class="section">
+  <summary>18. FortiAnalyzer Centralizes (3 things)</summary>
+  <div class="section-body">
+    <ol>
+      <li>Graphical reporting</li>
+      <li>Content archiving / data mining</li>
+      <li>Security log analysis / forensics</li>
+    </ol>
+    <h4>NOT</h4>
+    <ul>
+      <li><span class="wrong">✗</span> Network analysis (secondary at best)</li>
+      <li><span class="wrong">✗</span> Vulnerability assessment (different product category)</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>19. Incident Response & SOC</summary>
+  <div class="section-body">
+    <h3>Primary feature for managing/investigating incidents</h3>
+    <p><strong>SOC (Security Operations Center)</strong> — not Reports, not Logging, not System Settings.</p>
+
+    <h3>What FAZ's incident response actually does</h3>
+    <p><strong>Tracks and manages incidents for SOC teams to resolve.</strong></p>
+    <ul>
+      <li><span class="wrong">✗</span> Apply patches</li>
+      <li><span class="wrong">✗</span> Send logs back to FortiGate</li>
+      <li><span class="wrong">✗</span> Shut down devices automatically</li>
+    </ul>
+
+    <h3>Automated report scheduling</h3>
+    <p><strong>Report Manager</strong> — not Event Handler, not Log Viewer, not Playbook.</p>
+  </div>
+</details>
+
+<details class="section">
+  <summary>20. Outbreak Detection Service</summary>
+  <div class="section-body">
+    <h3>Automatically downloads</h3>
+    <ol>
+      <li>Report Template</li>
+      <li>Event Handler</li>
+    </ol>
+    <h3>Does NOT download</h3>
+    <ul>
+      <li><span class="wrong">✗</span> Incident template</li>
+      <li><span class="wrong">✗</span> Customized playbook</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>21. FortiAI (new in 7.6) ⚠</summary>
+  <div class="section-body">
+    <div class="warn">Entirely new 7.6 topic. Expect multiple questions on this.</div>
+
+    <h3>How FortiAI works — 3 stages</h3>
+    <ol>
+      <li><strong>Augments GenAI intelligence</strong> — feeds Fortinet threat intel + product knowledge into the LLM (via RAG)</li>
+      <li><strong>Transforms queries</strong> — converts natural language → precise product queries</li>
+      <li><strong>Shapes responses</strong> — refines LLM output into actionable product-specific answers</li>
+    </ol>
+
+    <h3>Data protection mechanisms</h3>
+    <table>
+      <tr><th>Mechanism</th><th>What it does</th></tr>
+      <tr><td>Function callback</td><td>LLM generates a query; FortiAnalyzer executes it locally</td></tr>
+      <tr><td>Data masking</td><td>IP addresses, MAC addresses, usernames masked before going to LLM</td></tr>
+      <tr><td>Secure proxy</td><td>All AI traffic routed through Fortinet proxies</td></tr>
+      <tr><td>Privacy warnings</td><td>Prompts user if sensitive data can't be masked</td></tr>
+    </table>
+
+    <h3>AI guardrails</h3>
+    <ul>
+      <li><strong>Defined boundaries</strong> — returns "I'm not sure" / "I don't know" for off-topic questions</li>
+      <li><strong>RAG</strong> (Retrieval-Augmented Generation) — improves accuracy by retrieving relevant info + providing references</li>
+    </ul>
+
+    <h3>Key standards / concepts (exam gold)</h3>
+    <ul>
+      <li>Masking standard used → <strong>GDPR</strong> (not RAG — careful, that's a distractor)</li>
+      <li>RAG's purpose → <strong>provides references to support responses</strong> (not the masking step)</li>
+      <li>Data protected: IoT MAC/vendors/hostnames, FortiGate device names, "root" keyword, VDOM names, IPv4/IPv6 addresses, hostnames, usernames, MAC addresses</li>
+    </ul>
+
+    <h3>Token usage</h3>
+    <ul>
+      <li>Monthly token entitlement <strong>shared across all FortiAI users</strong> on the license</li>
+      <li>Both <strong>prompt (input) AND response (output)</strong> consume tokens</li>
+      <li>Longer prompts and longer sessions burn more tokens</li>
+      <li>Session history is referenced — restart after ~10 conversations if you don't need context</li>
+    </ul>
+
+    <h3>Best practices for prompts</h3>
+    <ul>
+      <li>Be concise and specific</li>
+      <li>Use filters (time ranges, result limits)</li>
+      <li>Use FortiAnalyzer function words ("Apply filter", "Generate report", "Generate script")</li>
+      <li>Reference existing datasets, charts, reports, event handlers</li>
+      <li>Restart assistant to conserve tokens when context not needed</li>
+    </ul>
+
+    <h3>Use cases</h3>
+    <ul>
+      <li>Incident investigation & response</li>
+      <li>Threat hunting</li>
+      <li>Interpreting security events</li>
+      <li>Generating summaries, reports, event handlers, correlation rules</li>
+      <li>Creating complex DB queries from natural language</li>
+    </ul>
+    <div class="memory-hook">FortiAI = RAG-enhanced + GDPR-masked + product-aware + token-metered.</div>
+  </div>
+</details>
+
+<details class="section">
+  <summary>22. Threat Hunting</summary>
+  <div class="section-body">
+    <h3>Definition</h3>
+    <p><strong>Proactively searching for suspicious activity</strong> that might have slipped past existing defences.</p>
+
+    <h3>Process</h3>
+    <ol>
+      <li>Start with a <strong>question or hypothesis</strong> (often an "if-then" statement)</li>
+      <li>Gather and filter data</li>
+      <li>Review logs</li>
+      <li>Evaluate — does the data confirm the hypothesis?</li>
+      <li>Investigate → or form a new hypothesis and repeat</li>
+    </ol>
+
+    <h3>Frameworks (both used, NOT mutually exclusive)</h3>
+    <ul>
+      <li><strong>MITRE ATT&CK</strong> — tactics (columns) + techniques (tiles)</li>
+      <li><strong>Cyber Kill Chain</strong> — 7-step model from Lockheed Martin</li>
+    </ul>
+
+    <h3>Threat Hunting window on FortiAnalyzer</h3>
+    <ul>
+      <li>Location: <strong>Log View → Logs → Threat Hunting</strong></li>
+      <li>Uses the <strong>SIEM database</strong> (SIEM analytics)</li>
+      <li>Includes the <strong>Log Count chart</strong> + <strong>SIEM log analytics table</strong></li>
+      <li>Time ranges: Last N Minutes / Hours / Days</li>
+      <li>Filters via "Add Filter" or right-click a value</li>
+      <li>Log Count chart time range controls what the table shows</li>
+    </ul>
+
+    <h3>Example question types</h3>
+    <ul>
+      <li>Is an APT active in our network?</li>
+      <li>If DNS C2 exists, do we see abnormal DNS traffic?</li>
+      <li>Is DNS volume for this time period expected?</li>
+      <li>Should social media / cloud storage be allowed here?</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>23. IOCs / Compromised Hosts (deep dive)</summary>
+  <div class="section-body">
+    <h3>Location</h3>
+    <p><strong>FortiView → Threats → Indicators of Compromise</strong></p>
+
+    <h3>Requirements (prior notes confirmed)</h3>
+    <ul>
+      <li><strong>FortiGuard subscription</strong> (for the IOC threat database)</li>
+      <li>FortiGate sending <strong>web filter / DNS / traffic logs</strong> to FortiAnalyzer</li>
+    </ul>
+
+    <h3>Log types checked against threat DB</h3>
+    <table>
+      <tr><th>Log type</th><th>Data checked</th></tr>
+      <tr><td>Attack logs</td><td>URLs, domains, IP addresses</td></tr>
+      <tr><td>DNS</td><td>IP addresses</td></tr>
+      <tr><td>Email filter</td><td>URLs, domains, IP addresses</td></tr>
+      <tr><td>Event logs</td><td>Threat type</td></tr>
+      <tr><td>Traffic</td><td>IP addresses</td></tr>
+      <tr><td>Web filter</td><td>URLs, domains, IP addresses</td></tr>
+    </table>
+    <div class="warn">IOC does NOT use antivirus logs or IPS logs — those threats are already blocked by FortiGate before they'd become indicators.</div>
+
+    <h3>Verdicts</h3>
+    <table>
+      <tr><th>Verdict</th><th>Meaning</th></tr>
+      <tr><td><strong>Infected</strong></td><td>Real breach — blocklist match (IP, domain, or DGA)</td></tr>
+      <tr><td><strong>Suspicious</strong></td><td>Possible breach — matches IOC suspicious list with varying confidence</td></tr>
+    </table>
+
+    <h3>Two detection categories</h3>
+    <ul>
+      <li><strong>Blocklist</strong> — direct IP/domain match. Traffic was blocked — click Details to verify. If you think it's misrated, report it.</li>
+      <li><strong>Suspicious</strong> — endpoint flagged for further analysis; score compared to previous stats; threshold exceeded → added to Compromised Hosts</li>
+    </ul>
+
+    <h3>Actions</h3>
+    <ul>
+      <li>Filter by devices or time period</li>
+      <li>Acknowledge (Ack) — optionally add a comment</li>
+      <li>Double-click to drill down into threat details</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>24. MITRE ATT&CK on FortiAnalyzer</summary>
+  <div class="section-body">
+    <h3>Structure</h3>
+    <ul>
+      <li><strong>Columns = Tactics</strong> — the adversary's objective (e.g. Reconnaissance, Resource Development, Initial Access)</li>
+      <li><strong>Tiles = Techniques</strong> — how the objective is achieved (e.g. Active Scanning under Reconnaissance)</li>
+    </ul>
+
+    <h3>Two panes on FortiAnalyzer</h3>
+    <ul>
+      <li><strong>Attack pane</strong> — click tile to see associated incidents and events</li>
+      <li><strong>Coverage pane</strong> — shows number of event handlers + % coverage against each technique</li>
+    </ul>
+
+    <h3>MITRE ATT&CK ICS matrix</h3>
+    <p>Requires the <strong>OT Security Service license</strong> on FortiAnalyzer.</p>
+  </div>
+</details>
+
+<details class="section">
+  <summary>25. Troubleshooting — CLI diagnostic commands ⚠</summary>
+  <div class="section-body">
+    <div class="warn">Memorize these commands — often tested verbatim on exam.</div>
+
+    <h3>Log rate & device stats</h3>
+    <table>
+      <tr><th>Question</th><th>Command</th></tr>
+      <tr><td>Log receive rate per second?</td><td><code>diagnose fortilogd lograte</code></td></tr>
+      <tr><td>Total log receive rates?</td><td><code>diagnose fortilogd lograte-total</code></td></tr>
+      <tr><td>Device log rate?</td><td><code>diagnose fortilogd lograte-device</code></td></tr>
+      <tr><td>Rate per log type?</td><td><code>diagnose fortilogd lograte-type</code></td></tr>
+      <tr><td>Message receive rate per second?</td><td><code>diagnose fortilogd msgrate</code></td></tr>
+      <tr><td>SQL insertion status?</td><td><code>diagnose sql status sqlplugind</code></td></tr>
+      <tr><td>Device log usage (all devices)?</td><td><code>diagnose log device</code></td></tr>
+    </table>
+
+    <h3>Per-ADOM</h3>
+    <table>
+      <tr><th>Question</th><th>Command</th></tr>
+      <tr><td>Log receive rate per ADOM?</td><td><code>diagnose fortilogd lograte-adom {all | &lt;adom-name&gt;}</code></td></tr>
+      <tr><td>Log volume per ADOM?</td><td><code>diagnose fortilogd logvol-adom {all | &lt;adom-name&gt;}</code></td></tr>
+    </table>
+
+    <h3>Key distinctions</h3>
+    <ul>
+      <li><strong>Log rate</strong> vs <strong>Message rate</strong>: one log message can contain multiple logs (in LZ4 format)</li>
+      <li><strong>Receive rate</strong>: handled by <code>fortilogd</code> — raw rate logs arrive</li>
+      <li><strong>Insert rate</strong>: handled by <code>sqlplugind</code> — rate logs are indexed in SQL DB</li>
+      <li><strong>Log Insert Lag Time</strong>: gap between receive and insert — should be as small as possible</li>
+    </ul>
+
+    <h3>Dashboard widgets</h3>
+    <ul>
+      <li><strong>Insert Rate vs Receive Rate</strong> — baseline this during normal operation</li>
+      <li><strong>Log Insert Lag Time</strong> — small with occasional spikes is OK</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section">
+  <summary>26. Automation Stitches (FAZ + FortiGate)</summary>
+  <div class="section-body">
+    <h3>Composition</h3>
+    <p><strong>Automation stitch = Trigger + Action(s)</strong></p>
+    <ul>
+      <li><strong>Trigger</strong>: condition (e.g. FortiAnalyzer event handler firing)</li>
+      <li><strong>Action</strong>: what FortiGate does in response (CLI script, email, ban IP, etc.)</li>
+    </ul>
+
+    <h3>Where stitches are configured</h3>
+    <p><strong>On the Security Fabric root FortiGate</strong> — NOT on FortiAnalyzer.</p>
+
+    <h3>How many triggers / actions per stitch?</h3>
+    <p><strong>One trigger, multiple actions</strong> (this is an exam question).</p>
+
+    <h3>Action execution modes</h3>
+    <ul>
+      <li><strong>Sequential</strong> — actions run one at a time with optional delay; stops on failure; supports <code>%%log%%</code> / <code>%%results%%</code> pass-through</li>
+      <li><strong>Parallel</strong> — all actions fire at once; no log/results pass-through</li>
+    </ul>
+
+    <h3>Requirement on the FAZ side</h3>
+    <p>The event handler must have the <strong>Automation Stitch option enabled</strong>. This exposes the handler to FortiGate as a potential trigger.</p>
+
+    <h3>Default handlers with auto-stitch enabled</h3>
+    <ul>
+      <li><code>Default-Botnet-Communication-Detection</code></li>
+      <li><code>Default-FFW-Botnet-Communication-Detection</code></li>
+    </ul>
+
+    <h3>Benefits of using FAZ for stitches (vs FortiGate alone)</h3>
+    <ul>
+      <li><strong>Scalability</strong> — handlers apply to all authorized FortiGate devices</li>
+      <li><strong>Granularity</strong> — finer control via data selectors</li>
+      <li><strong>Centralized SOC view</strong> — events/incidents on FAZ</li>
+      <li><strong>Playbooks</strong> — additional actions (e.g. auto-create incident)</li>
+    </ul>
+
+    <div class="memory-hook">Event handler (FAZ) → fires → triggers Automation Stitch on Fabric root FortiGate → FortiGate executes action(s).</div>
+  </div>
+</details>
+
+<details class="section">
+  <summary>27. Outbreak Detection Service (expanded)</summary>
+  <div class="section-body">
+    <h3>What it is</h3>
+    <ul>
+      <li><strong>Licensed feature</strong> — not free</li>
+      <li>Displays outbreak alerts on all ADOMs</li>
+      <li>Location: <strong>Incidents & Events → Outbreak Alerts</strong></li>
+    </ul>
+
+    <h3>What it auto-downloads (also tested earlier — section 20)</h3>
+    <ul>
+      <li><strong>Event handlers</strong> (named <code>Outbreak Alert - ...</code>)</li>
+      <li><strong>Report templates</strong> (same naming convention)</li>
+    </ul>
+
+    <h3>Where they land</h3>
+    <ul>
+      <li>Handlers → <strong>Incidents & Events → Handlers</strong> — usable like any handler (clone, export, import)</li>
+      <li>Reports → <strong>Reports → Report Definitions</strong> — usable like any report</li>
+    </ul>
+  </div>
+</details>
+
+<details class="section" open>
+  <summary>🎯 Exam-Day Cheat Sheet</summary>
+  <div class="section-body cheat-sheet">
+    <table>
+      <tr><td>Chart export carries...</td><td>its dataset</td></tr>
+      <tr><td>Dataset is a...</td><td>SQL SELECT query</td></tr>
+      <tr><td>Macros are...</td><td>abbreviated dataset queries, ADOM-specific</td></tr>
+      <tr><td>Event "Mitigated"</td><td>blocked or dropped</td></tr>
+      <tr><td>Event "Unhandled"</td><td>open, not mitigated</td></tr>
+      <tr><td>Event "Contained"</td><td>source isolated</td></tr>
+      <tr><td>Compromised hosts need</td><td>Web Filter logs + FortiGuard subscription</td></tr>
+      <tr><td>Playbook components</td><td>Triggers + Actions (only)</td></tr>
+      <tr><td>Unauthorized device</td><td>registration not yet accepted</td></tr>
+      <tr><td>Restrict admin to ADOMs</td><td>assign ADOMs to admin account</td></tr>
+      <tr><td>Restrict admin by location</td><td>trusted hosts</td></tr>
+      <tr><td>HA upgrade order</td><td>secondary first, then primary</td></tr>
+      <tr><td>Log fetching requires</td><td>same firmware both sides</td></tr>
+      <tr><td>resolve-ip</td><td>source+destination hostname resolution in FortiView</td></tr>
+      <tr><td>log-checksum md5</td><td>integrity hash of log file</td></tr>
+      <tr><td>logfiled enforces</td><td>log file size & disk quota</td></tr>
+      <tr><td>Auto-cache on scheduled reports</td><td>already enabled</td></tr>
+      <tr><td>Missing report data</td><td>time frame OR retention overwrote</td></tr>
+      <tr><td>Backup contains</td><td>device list + system config (no logs, no reports)</td></tr>
+      <tr><td>SOC feature used for</td><td>incident management & investigation</td></tr>
+      <tr><td>Report scheduling</td><td>Report Manager</td></tr>
+      <tr><td>Outbreak Detection downloads</td><td>Report Template + Event Handler</td></tr>
+      <tr><td>FortiAnalyzer centralizes</td><td>reporting + archiving + log forensics</td></tr>
+      <tr><td>FortiAI data masking standard</td><td>GDPR</td></tr>
+      <tr><td>RAG purpose</td><td>provides references to support responses</td></tr>
+      <tr><td>FortiAI tokens consumed by</td><td>both prompt input AND response output</td></tr>
+      <tr><td>Threat Hunting uses</td><td>SIEM database (Log View → Logs → Threat Hunting)</td></tr>
+      <tr><td>Threat Hunting frameworks</td><td>MITRE ATT&CK + Cyber Kill Chain (both)</td></tr>
+      <tr><td>IOC verdicts</td><td>Infected (real) · Suspicious (possible)</td></tr>
+      <tr><td>IOC does NOT use</td><td>antivirus or IPS logs</td></tr>
+      <tr><td>MITRE ATT&CK ICS requires</td><td>OT Security Service license</td></tr>
+      <tr><td>Log receive rate command</td><td>diagnose fortilogd lograte</td></tr>
+      <tr><td>Insert rate handled by</td><td>sqlplugind</td></tr>
+      <tr><td>Receive rate handled by</td><td>fortilogd</td></tr>
+      <tr><td>Automation stitch = </td><td>1 trigger + multiple actions</td></tr>
+      <tr><td>Stitches are configured on</td><td>Security Fabric root FortiGate</td></tr>
+      <tr><td>FAZ event handler needs</td><td>Automation Stitch option enabled</td></tr>
+      <tr><td>Default auto-stitch handlers</td><td>Botnet Communication Detection</td></tr>
+    </table>
+  </div>
+</details>
+
+<details class="section">
+  <summary>📖 Study Method</summary>
+  <div class="section-body">
+    <ol>
+      <li>Cover the "Answer" column on the cheat sheet and test yourself</li>
+      <li>Re-read the <strong>Event Status</strong> table — you missed this one twice</li>
+      <li>Memorize the <strong>4 daemon responsibilities</strong> — they test this with similar-looking answer choices</li>
+      <li>Write out the <code>performed_on=="GUI(IP)"</code> filter syntax from memory</li>
+      <li>List the 4 event statuses + meanings without looking</li>
+      <li>Retake Practice Test II after reviewing — see which topics are still shaky</li>
+    </ol>
+  </div>
+</details>
+
+</main>
+
+<footer>
+  <p>Study notes compiled from FortiAnalyzer 7.6 Analyst NSE 5 practice tests · Personal study material</p>
+  <p>Press <kbd>Ctrl</kbd>+<kbd>F</kbd> (or use search above) to find any topic instantly</p>
+</footer>
+
+<script>
+  function toggleAll(open) {
+    document.querySelectorAll('details.section').forEach(d => d.open = open);
+  }
+
+  const search = document.getElementById('search');
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    document.querySelectorAll('details.section').forEach(d => {
+      if (!q) {
+        d.classList.remove('hidden');
+        return;
+      }
+      const text = d.textContent.toLowerCase();
+      if (text.includes(q)) {
+        d.classList.remove('hidden');
+        d.open = true;
+      } else {
+        d.classList.add('hidden');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
